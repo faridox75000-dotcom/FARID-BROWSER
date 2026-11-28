@@ -61,7 +61,7 @@ class MainActivity : Activity() {
 
         addressBar = EditText(this).apply {
             hint = "Rechercher ou saisir une adresse"
-            singleLine = true
+            setSingleLine(true)
             textSize = 14f
             imeOptions = EditorInfo.IME_ACTION_GO
             setPadding(12, 8, 12, 8)
