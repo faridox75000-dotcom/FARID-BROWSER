@@ -4,8 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
-import android.content.pm.ShortcutInfo
-import android.content.pm.ShortcutManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -128,7 +126,7 @@ class MainActivity : Activity() {
         toolsRow.addView(smallButton("Favoris") { showFavorites() }, weightParams())
         toolsRow.addView(smallButton("Ajouter favori") { saveFavorite() }, weightParams())
         toolsRow.addView(smallButton("Nouvel onglet") { addTab("https://www.google.com") }, weightParams())
-        toolsRow.addView(smallButton("Raccourci") { pinCurrentPageShortcut() }, weightParams())
+        toolsRow.addView(smallButton("Recherche multi-sites") { showGlobalSearchDialog() }, weightParams())
         root.addView(toolsRow)
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -195,7 +193,10 @@ class MainActivity : Activity() {
                 return if (blocked) WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0))) else null
             }
 
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = false
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val host = request.url.host?.lowercase() ?: return false
+                return blockedHosts.any { host == it || host.endsWith(".$it") }
+            }
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 if (view === currentWeb()) {
                     addressBar.setText(url)
@@ -211,6 +212,14 @@ class MainActivity : Activity() {
             }
         }
         web.webChromeClient = object : WebChromeClient() {
+            // Refuse les fenêtres publicitaires et les pop-ups ouverts par window.open / target=_blank.
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: android.os.Message?
+            ): Boolean = false
+
             override fun onProgressChanged(view: WebView, value: Int) {
                 if (view === currentWeb()) {
                     progress.progress = value
@@ -290,6 +299,49 @@ class MainActivity : Activity() {
         keyboard.hideSoftInputFromWindow(addressBar.windowToken, 0)
     }
 
+    private fun showGlobalSearchDialog() {
+        val input = EditText(this).apply {
+            hint = "Titre, film, acteur ou mots-clés"
+            setSingleLine(true)
+            setPadding(24, 16, 24, 16)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Recherche dans mes sites")
+            .setMessage("La recherche globale interroge les pages indexées par le moteur de recherche.")
+            .setView(input)
+            .setPositiveButton("Continuer") { _, _ ->
+                val query = input.text.toString().trim()
+                if (query.isNotEmpty()) showGlobalSearchGroups(query)
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun showGlobalSearchGroups(query: String) {
+        // Les moteurs limitent la longueur et le nombre d'opérateurs d'une requête.
+        // Des groupes réduits évitent une requête unique trop longue et peu fiable.
+        val groups = sites.chunked(8)
+        val labels = groups.mapIndexed { index, group ->
+            "Groupe ${index + 1} — sites ${index * 8 + 1} à ${index * 8 + group.size}"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Recherche multi-sites — ${sites.size} sites")
+            .setMessage("Choisissez un groupe. Les résultats dépendent des pages indexées par le moteur.")
+            .setItems(labels.toTypedArray()) { _, which ->
+                searchSitesGroup(query, groups[which])
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun searchSitesGroup(query: String, domains: List<String>) {
+        val siteFilter = domains.joinToString(" OR ") { "site:$it" }
+        val fullQuery = "($siteFilter) $query"
+        val engine = engines.getOrNull(engineSpinner.selectedItemPosition) ?: engines.first()
+        val target = engine.template.replace("{q}", URLEncoder.encode(fullQuery, "UTF-8"))
+        addTab(target)
+    }
+
     private fun showSites() {
         val entries = sites.toMutableList()
         entries.add("Shahed pro — lien non fourni")
@@ -307,40 +359,6 @@ class MainActivity : Activity() {
             val split = it.split("\t", limit = 2)
             if (split.size == 2) Favorite(split[0], split[1]) else null
         }.sortedBy { it.title.lowercase() }.toMutableList()
-    }
-
-    private fun pinCurrentPageShortcut() {
-        val web = currentWeb()
-        val url = web?.url ?: run {
-            Toast.makeText(this, "Aucune page à ajouter", Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (!url.startsWith("https://") && !url.startsWith("http://")) {
-            Toast.makeText(this, "Adresse non prise en charge", Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            Toast.makeText(this, "Les raccourcis épinglés nécessitent Android 8 ou plus", Toast.LENGTH_LONG).show()
-            return
-        }
-        val title = web.title?.takeIf { it.isNotBlank() } ?: Uri.parse(url).host ?: "FARID BROWSER"
-        val shortcutId = "page_" + url.hashCode().toUInt().toString(16)
-        val launchIntent = android.content.Intent(this, MainActivity::class.java).apply {
-            action = android.content.Intent.ACTION_VIEW
-            data = Uri.parse(url)
-        }
-        val shortcut = ShortcutInfo.Builder(this, shortcutId)
-            .setShortLabel(title.take(10))
-            .setLongLabel(title.take(40))
-            .setIntent(launchIntent)
-            .build()
-        val manager = getSystemService(ShortcutManager::class.java)
-        if (manager != null && manager.isRequestPinShortcutSupported) {
-            val accepted = manager.requestPinShortcut(shortcut, null)
-            Toast.makeText(this, if (accepted) "Demande de raccourci envoyée" else "Le lanceur refuse le raccourci", Toast.LENGTH_LONG).show()
-        } else {
-            Toast.makeText(this, "Votre écran d'accueil ne permet pas cet ajout", Toast.LENGTH_LONG).show()
-        }
     }
 
     private fun saveFavorite() {
