@@ -464,12 +464,15 @@ class MainActivity : Activity() {
             domStorageEnabled = true
             loadsImagesAutomatically = true
             javaScriptCanOpenWindowsAutomatically = false
-            setSupportMultipleWindows(false)
+            setSupportMultipleWindows(true)
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             safeBrowsingEnabled = true
         }
+        // Refuse third-party cookies to reduce cross-site tracking and some ad delivery.
+        // This can affect embedded sign-in flows and third-party media players.
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false)
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val host = request.url.host?.lowercase() ?: return null
