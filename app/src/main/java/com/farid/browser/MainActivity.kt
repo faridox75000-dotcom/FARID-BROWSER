@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -56,7 +59,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         loadDataFiles()
         buildInterface()
-        addTab(if (savedInstanceState == null) "https://www.google.com" else null)
+        val launchUrl = intent?.dataString?.takeIf { it.startsWith("https://") || it.startsWith("http://") } ?: "https://www.google.com"
+        addTab(launchUrl)
     }
 
     private fun loadDataFiles() {
@@ -125,6 +129,7 @@ class MainActivity : Activity() {
         toolsRow.addView(smallButton("Favoris") { showFavorites() }, weightParams())
         toolsRow.addView(smallButton("Ajouter favori") { saveFavorite() }, weightParams())
         toolsRow.addView(smallButton("Nouvel onglet") { addTab("https://www.google.com") }, weightParams())
+        toolsRow.addView(smallButton("Raccourci") { pinCurrentPageShortcut() }, weightParams())
         root.addView(toolsRow)
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -303,6 +308,40 @@ class MainActivity : Activity() {
             val split = it.split("\t", limit = 2)
             if (split.size == 2) Favorite(split[0], split[1]) else null
         }.sortedBy { it.title.lowercase() }.toMutableList()
+    }
+
+    private fun pinCurrentPageShortcut() {
+        val web = currentWeb()
+        val url = web?.url ?: run {
+            Toast.makeText(this, "Aucune page à ajouter", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+            Toast.makeText(this, "Adresse non prise en charge", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            Toast.makeText(this, "Les raccourcis épinglés nécessitent Android 8 ou plus", Toast.LENGTH_LONG).show()
+            return
+        }
+        val title = web.title?.takeIf { it.isNotBlank() } ?: Uri.parse(url).host ?: "FARID BROWSER"
+        val shortcutId = "page_" + url.hashCode().toUInt().toString(16)
+        val launchIntent = android.content.Intent(this, MainActivity::class.java).apply {
+            action = android.content.Intent.ACTION_VIEW
+            data = Uri.parse(url)
+        }
+        val shortcut = ShortcutInfo.Builder(this, shortcutId)
+            .setShortLabel(title.take(10))
+            .setLongLabel(title.take(40))
+            .setIntent(launchIntent)
+            .build()
+        val manager = getSystemService(ShortcutManager::class.java)
+        if (manager != null && manager.isRequestPinShortcutSupported) {
+            val accepted = manager.requestPinShortcut(shortcut, null)
+            Toast.makeText(this, if (accepted) "Demande de raccourci envoyée" else "Le lanceur refuse le raccourci", Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, "Votre écran d'accueil ne permet pas cet ajout", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun saveFavorite() {
