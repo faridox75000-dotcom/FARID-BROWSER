@@ -28,6 +28,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -37,13 +38,14 @@ import java.net.URLEncoder
 
 class MainActivity : Activity() {
     private data class Engine(val name: String, val template: String)
-    private data class Favorite(val title: String, val url: String)
 
     private lateinit var addressBar: EditText
     private lateinit var engineSpinner: Spinner
     private lateinit var progress: ProgressBar
     private lateinit var pageTitle: TextView
     private lateinit var webContainer: FrameLayout
+    private lateinit var homePanel: LinearLayout
+    private lateinit var siteListContainer: LinearLayout
     private lateinit var tabsButton: Button
     private val webViews = mutableListOf<WebView>()
     private var activeTab = 0
@@ -56,8 +58,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         loadDataFiles()
         buildInterface()
-        val launchUrl = intent?.dataString?.takeIf { it.startsWith("https://") || it.startsWith("http://") } ?: "https://www.google.com"
+        val launchUrl = intent?.dataString?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
         addTab(launchUrl)
+        showHomePage()
     }
 
     private fun loadDataFiles() {
@@ -70,6 +73,7 @@ class MainActivity : Activity() {
         assets.open("sites.txt").bufferedReader().useLines { lines ->
             lines.map { it.trim() }.filter { it.isNotEmpty() }.forEach { sites.add(it) }
         }
+        (prefs.getStringSet("custom_sites", emptySet()) ?: emptySet()).forEach { if (it !in sites) sites.add(it) }
         assets.open("ad_hosts.txt").bufferedReader().useLines { lines ->
             lines.map { it.trim().lowercase() }.filter { it.isNotEmpty() && !it.startsWith("#") }
                 .forEach { blockedHosts.add(it) }
@@ -77,83 +81,123 @@ class MainActivity : Activity() {
     }
 
     private fun buildInterface() {
-        val navy = Color.rgb(22, 48, 82)
-        val blue = Color.rgb(35, 105, 190)
-        val pale = Color.rgb(240, 245, 251)
+        val navy = Color.rgb(20, 43, 72)
+        val blue = Color.rgb(32, 105, 184)
+        val pale = Color.rgb(243, 247, 252)
+        window.statusBarColor = navy
+        window.navigationBarColor = navy
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(pale)
+            fitsSystemWindows = true
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setPadding(18, 14, 18, 14)
             setBackgroundColor(navy)
-            setPadding(16, 12, 16, 14)
         }
         header.addView(TextView(this).apply {
             text = "FARID BROWSER"
-            textSize = 20f
+            textSize = 23f
             setTextColor(Color.WHITE)
             typeface = android.graphics.Typeface.DEFAULT_BOLD
-            letterSpacing = 0.06f
+            letterSpacing = 0.04f
         })
         header.addView(TextView(this).apply {
-            text = "Navigation et recherche intelligente"
+            text = "Votre navigateur, vos sites, votre recherche"
             textSize = 12f
-            setTextColor(Color.rgb(205, 220, 240))
+            setTextColor(Color.rgb(210, 224, 241))
         })
-        root.addView(header)
+        root.addView(header, LinearLayout.LayoutParams(-1, -2))
 
-        val searchOuter = LinearLayout(this).apply {
+        val searchArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(10, 8, 10, 8)
+            setPadding(14, 12, 14, 10)
             setBackgroundColor(pale)
         }
+        val engineLabel = TextView(this).apply {
+            text = "MOTEUR DE RECHERCHE"
+            textSize = 11f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(75, 91, 111))
+        }
+        searchArea.addView(engineLabel)
+        engineSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, engines.map { it.name })
+            if (engines.isNotEmpty()) setSelection(prefs.getInt("engine_index", 0).coerceIn(0, engines.lastIndex))
+        }
+        searchArea.addView(engineSpinner, LinearLayout.LayoutParams(-1, 48))
         val searchCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(7, 5, 7, 5)
-            background = rounded(Color.WHITE, 15, Color.rgb(220, 228, 239))
+            setPadding(10, 4, 8, 4)
+            background = rounded(Color.WHITE, 16, Color.rgb(211, 222, 235))
         }
-        engineSpinner = Spinner(this)
-        engineSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, engines.map { it.name })
-        if (engines.isNotEmpty()) engineSpinner.setSelection(prefs.getInt("engine_index", 0).coerceIn(0, engines.lastIndex))
-        searchCard.addView(engineSpinner, LinearLayout.LayoutParams(104, 48))
         addressBar = EditText(this).apply {
             hint = "Rechercher ou saisir une adresse"
             setSingleLine(true)
-            textSize = 14f
-            setTextColor(Color.rgb(34, 48, 66))
-            imeOptions = EditorInfo.IME_ACTION_GO
-            setPadding(8, 4, 8, 4)
+            textSize = 16f
+            setTextColor(Color.rgb(30, 45, 63))
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setPadding(8, 8, 8, 8)
             background = null
             setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
-                    navigate(text.toString()); true
+                if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+                    performMainSearch()
+                    true
                 } else false
             }
         }
-        searchCard.addView(addressBar, LinearLayout.LayoutParams(0, 48, 1f))
-        searchCard.addView(styledButton("Aller", blue, Color.WHITE) { navigate(addressBar.text.toString()) },
-            LinearLayout.LayoutParams(64, 44))
-        searchOuter.addView(searchCard)
-        root.addView(searchOuter)
-
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(8, 5, 8, 7)
-            background = rounded(Color.WHITE, 16, Color.rgb(226, 233, 242))
+        searchCard.addView(addressBar, LinearLayout.LayoutParams(0, 54, 1f))
+        searchCard.addView(styledButton("Rechercher", blue, Color.WHITE) { performMainSearch() },
+            LinearLayout.LayoutParams(112, 48))
+        searchArea.addView(searchCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 7 })
+        val siteSearchButton = styledButton("Rechercher dans mes sites", Color.rgb(17, 133, 112), Color.WHITE) {
+            showGlobalSearchDialog()
         }
-        val first = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        first.addView(actionTile("Mes sites", "Sites enregistrés", Color.rgb(41, 112, 190)) { showSites() }, tileParams())
-        first.addView(actionTile("Favoris", "Pages sauvegardées", Color.rgb(18, 145, 120)) { showFavorites() }, tileParams())
-        first.addView(actionTile("Ajouter", "Sauvegarder la page", Color.rgb(126, 88, 180)) { saveFavorite() }, tileParams())
-        panel.addView(first)
-        val second = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        second.addView(actionTile("Recherche globale", "Chercher dans vos sites", Color.rgb(218, 126, 38)) { showGlobalSearchDialog() }, tileParams())
-        second.addView(actionTile("Nouvel onglet", "Ouvrir une page", Color.rgb(48, 132, 160)) { addTab("https://www.google.com") }, tileParams())
-        second.addView(actionTile("Paramètres", "Réglages du navigateur", Color.rgb(83, 99, 120)) { showSettings() }, tileParams())
-        panel.addView(second)
-        root.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { setMargins(10, 0, 10, 8) })
+        searchArea.addView(siteSearchButton, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 8 })
+        root.addView(searchArea, LinearLayout.LayoutParams(-1, -2))
+
+        homePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14, 4, 14, 12)
+            setBackgroundColor(pale)
+        }
+        val sitesHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(2, 8, 2, 8)
+        }
+        sitesHeader.addView(TextView(this).apply {
+            text = "MES SITES"
+            textSize = 17f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(navy)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        sitesHeader.addView(styledButton("+ Ajouter un site", blue, Color.WHITE) { showAddSiteDialog() },
+            LinearLayout.LayoutParams(-2, 44))
+        homePanel.addView(sitesHeader)
+        val countLabel = TextView(this).apply {
+            text = "Tous vos sites au même endroit"
+            textSize = 12f
+            setTextColor(Color.rgb(100, 113, 130))
+            setPadding(2, 0, 2, 8)
+        }
+        homePanel.addView(countLabel)
+        val listScroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+        }
+        siteListContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(Color.WHITE, 14, Color.rgb(224, 232, 241))
+            setPadding(8, 6, 8, 6)
+        }
+        listScroll.addView(siteListContainer)
+        homePanel.addView(listScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        renderSiteList()
+        root.addView(homePanel, LinearLayout.LayoutParams(-1, 0, 1f))
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -163,30 +207,152 @@ class MainActivity : Activity() {
         root.addView(progress, LinearLayout.LayoutParams(-1, 3))
         pageTitle = TextView(this).apply {
             text = "Prêt"
-            textSize = 11f
-            setTextColor(Color.rgb(90, 105, 125))
-            setPadding(12, 5, 12, 5)
+            textSize = 12f
+            setTextColor(Color.rgb(83, 101, 122))
+            setPadding(12, 6, 12, 6)
             maxLines = 1
             setBackgroundColor(pale)
         }
         root.addView(pageTitle)
-        webContainer = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        webContainer = FrameLayout(this).apply { setBackgroundColor(Color.WHITE); visibility = View.GONE }
         root.addView(webContainer, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(5, 6, 5, 6)
+            setPadding(4, 5, 4, 5)
             setBackgroundColor(navy)
         }
-        nav.addView(bottomButton("‹", "Retour") { currentWeb()?.let { if (it.canGoBack()) it.goBack() } }, weightParams())
+        nav.addView(bottomButton("‹", "Retour") { currentWeb()?.let { if (it.canGoBack()) it.goBack() else showHomePage() } }, weightParams())
         nav.addView(bottomButton("›", "Suivant") { currentWeb()?.let { if (it.canGoForward()) it.goForward() } }, weightParams())
-        nav.addView(bottomButton("⌂", "Accueil") { navigate("https://www.google.com") }, weightParams())
+        nav.addView(bottomButton("⌂", "Accueil") { showHomePage() }, weightParams())
         nav.addView(bottomButton("↻", "Actualiser") { currentWeb()?.reload() }, weightParams())
         tabsButton = bottomButton("▢", "Onglets 0") { showTabs() }
         nav.addView(tabsButton, weightParams())
-        root.addView(nav)
+        root.addView(nav, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
+    }
+
+    private fun showHomePage() {
+        homePanel.visibility = View.VISIBLE
+        webContainer.visibility = View.GONE
+        pageTitle.visibility = View.GONE
+        progress.visibility = View.GONE
+        addressBar.setText("")
+        addressBar.hint = "Rechercher ou saisir une adresse"
+    }
+
+    private fun showBrowser() {
+        homePanel.visibility = View.GONE
+        webContainer.visibility = View.VISIBLE
+        pageTitle.visibility = View.VISIBLE
+        currentWeb()?.let { web ->
+            webContainer.removeAllViews()
+            webContainer.addView(web, FrameLayout.LayoutParams(-1, -1))
+        }
+    }
+
+    private fun performMainSearch() {
+        val value = addressBar.text.toString().trim()
+        if (value.isEmpty()) return
+        val target = when {
+            value.startsWith("https://", true) || value.startsWith("http://", true) -> value
+            value.matches(Regex("^[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}(/.*)?$")) -> "https://$value"
+            else -> {
+                val engine = engines.getOrNull(engineSpinner.selectedItemPosition) ?: engines.first()
+                engine.template.replace("{q}", URLEncoder.encode(value, "UTF-8"))
+            }
+        }
+        hideKeyboard()
+        if (currentWeb() == null) addTab(target) else {
+            showBrowser()
+            currentWeb()?.loadUrl(target)
+        }
+    }
+
+    private fun renderSiteList() {
+        if (!::siteListContainer.isInitialized) return
+        siteListContainer.removeAllViews()
+        val allSites = sites.distinct()
+        allSites.forEachIndexed { index, site ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(10, 8, 10, 8)
+                minimumHeight = 54
+                isClickable = true
+                isFocusable = true
+                background = android.util.TypedValue().let {
+                    val out = android.util.TypedValue()
+                    theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)
+                    getDrawable(out.resourceId)
+                }
+                setOnClickListener { navigate(site) }
+            }
+            row.addView(TextView(this).apply {
+                text = (index + 1).toString()
+                textSize = 12f
+                setTextColor(Color.rgb(105, 120, 139))
+                gravity = Gravity.CENTER
+                background = rounded(Color.rgb(235, 242, 249), 18)
+            }, LinearLayout.LayoutParams(30, 30))
+            row.addView(TextView(this).apply {
+                text = site.removePrefix("https://").removePrefix("http://").trimEnd('/')
+                textSize = 15f
+                setTextColor(Color.rgb(35, 53, 75))
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(12, 0, 4, 0)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(TextView(this).apply {
+                text = "›"
+                textSize = 23f
+                setTextColor(Color.rgb(105, 125, 148))
+            })
+            siteListContainer.addView(row)
+            if (index < allSites.lastIndex) siteListContainer.addView(View(this).apply {
+                setBackgroundColor(Color.rgb(235, 239, 245))
+            }, LinearLayout.LayoutParams(-1, 1))
+        }
+    }
+
+    private fun showAddSiteDialog() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(22, 8, 22, 4)
+        }
+        val nameInput = EditText(this).apply {
+            hint = "Nom du site (facultatif)"
+            setSingleLine(true)
+        }
+        val urlInput = EditText(this).apply {
+            hint = "Adresse du site (ex. https://example.com)"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        content.addView(nameInput)
+        content.addView(urlInput)
+        AlertDialog.Builder(this).setTitle("Ajouter un site")
+            .setView(content)
+            .setPositiveButton("Ajouter") { _, _ ->
+                var url = urlInput.text.toString().trim()
+                if (url.isNotEmpty()) {
+                    if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://$url"
+                    val host = Uri.parse(url).host
+                    if (host.isNullOrBlank()) {
+                        Toast.makeText(this, "Adresse invalide", Toast.LENGTH_SHORT).show()
+                    } else {
+                        if (sites.none { it.equals(url, true) }) {
+                            sites.add(url)
+                            prefs.edit().putStringSet("custom_sites", (prefs.getStringSet("custom_sites", emptySet()) ?: emptySet()) + url).apply()
+                            renderSiteList()
+                            Toast.makeText(this, "Site ajouté", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
     }
 
     private fun rounded(fill: Int, radiusDp: Int, stroke: Int = fill) =
@@ -290,17 +456,6 @@ class MainActivity : Activity() {
                 prefs.edit().putInt("engine_index", selector.selectedItemPosition).apply()
                 Toast.makeText(this, "Paramètres enregistrés", Toast.LENGTH_SHORT).show()
             }
-            .setNeutralButton("Effacer les favoris") { _, _ ->
-                AlertDialog.Builder(this)
-                    .setTitle("Effacer tous les favoris ?")
-                    .setMessage("Cette action ne peut pas être annulée.")
-                    .setNegativeButton("Annuler", null)
-                    .setPositiveButton("Effacer") { _, _ ->
-                        prefs.edit().remove("favorites").apply()
-                        Toast.makeText(this, "Favoris effacés", Toast.LENGTH_SHORT).show()
-                    }
-                    .show()
-            }
             .setNegativeButton("Fermer", null)
             .show()
     }
@@ -367,6 +522,7 @@ class MainActivity : Activity() {
         webViews.add(web)
         activeTab = webViews.lastIndex
         webContainer.addView(web, FrameLayout.LayoutParams(-1, -1))
+        if (initialUrl != null) showBrowser()
         updateTabsLabel()
         initialUrl?.let { web.loadUrl(it) }
     }
@@ -389,7 +545,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Onglets ouverts")
             .setItems(labels.toTypedArray()) { _, which ->
                 when (which) {
-                    webViews.size -> addTab("https://www.google.com")
+                    webViews.size -> { addTab(null); showHomePage() }
                     webViews.size + 1 -> closeCurrentTab()
                     else -> switchTab(which)
                 }
@@ -398,7 +554,7 @@ class MainActivity : Activity() {
 
     private fun closeCurrentTab() {
         if (webViews.size <= 1) {
-            currentWeb()?.loadUrl("https://www.google.com")
+            currentWeb()?.loadUrl("about:blank")
             return
         }
         val removed = webViews.removeAt(activeTab)
@@ -425,7 +581,7 @@ class MainActivity : Activity() {
             else -> "https://$value"
         }
         hideKeyboard()
-        currentWeb()?.loadUrl(target)
+        if (currentWeb() == null) addTab(target) else { showBrowser(); currentWeb()?.loadUrl(target) }
     }
 
     private fun hideKeyboard() {
@@ -489,49 +645,6 @@ class MainActivity : Activity() {
         addTab(target)
     }
 
-    private fun showSites() {
-        val entries = sites.toMutableList()
-        entries.add("Shahed pro — lien non fourni")
-        entries.add("شاهد برو — lien non fourni")
-        AlertDialog.Builder(this).setTitle("Mes sites (${sites.size + 2})")
-            .setItems(entries.toTypedArray()) { _, which ->
-                if (which < sites.size) navigate(sites[which])
-                else Toast.makeText(this, "Aucune adresse enregistrée pour ce service", Toast.LENGTH_SHORT).show()
-            }.setNegativeButton("Fermer", null).show()
-    }
-
-    private fun readFavorites(): MutableList<Favorite> {
-        val raw = prefs.getStringSet("favorites", emptySet()) ?: emptySet()
-        return raw.mapNotNull {
-            val split = it.split("\t", limit = 2)
-            if (split.size == 2) Favorite(split[0], split[1]) else null
-        }.sortedBy { it.title.lowercase() }.toMutableList()
-    }
-
-    private fun saveFavorite() {
-        val url = currentWeb()?.url ?: return
-        val title = currentWeb()?.title?.takeIf { it.isNotBlank() } ?: url
-        val favorites = readFavorites()
-        if (favorites.any { it.url == url }) {
-            Toast.makeText(this, "Déjà dans les favoris", Toast.LENGTH_SHORT).show()
-            return
-        }
-        favorites.add(Favorite(title, url))
-        prefs.edit().putStringSet("favorites", favorites.map { it.title + "\t" + it.url }.toSet()).apply()
-        Toast.makeText(this, "Favori enregistré", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun showFavorites() {
-        val favorites = readFavorites()
-        if (favorites.isEmpty()) {
-            Toast.makeText(this, "Aucun favori enregistré", Toast.LENGTH_SHORT).show()
-            return
-        }
-        AlertDialog.Builder(this).setTitle("Favoris")
-            .setItems(favorites.map { it.title }.toTypedArray()) { _, which -> navigate(favorites[which].url) }
-            .setNegativeButton("Fermer", null).show()
-    }
-
     private fun startDownload(url: String, userAgent: String, disposition: String, mimeType: String?) {
         try {
             val request = DownloadManager.Request(Uri.parse(url))
@@ -559,7 +672,7 @@ class MainActivity : Activity() {
 
     override fun onBackPressed() {
         val web = currentWeb()
-        if (web?.canGoBack() == true) web.goBack() else super.onBackPressed()
+        if (webContainer.visibility == View.VISIBLE && web?.canGoBack() == true) web.goBack() else if (webContainer.visibility == View.VISIBLE) showHomePage() else super.onBackPressed()
     }
 
     override fun onDestroy() {
