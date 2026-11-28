@@ -32,3 +32,10 @@ Une compilation réussie confirme que le code compile ; elle ne remplace pas les
 ## Lightweight ad blocking
 
 The browser blocks requests to a small local list of known advertising hosts using WebView request interception. This is basic host-based filtering, not a full browser-grade content blocker; some ads, pop-ups, trackers, and site-specific scripts may remain, and occasional site resources may be affected.
+
+
+## Pinned home-screen shortcuts
+
+On Android 8.0 and later, the browser can request that the current HTTP(S) page be pinned to the launcher from the **Raccourci** button. The launcher must support pinned shortcuts and the user must approve the request. This does not guarantee support on every launcher. Older Android versions are not supported by this feature.
+
+Multi-site search across saved websites is not implemented. Each website has its own search behavior, so a reliable unified search needs site-specific integration rather than opening all sites at once.
