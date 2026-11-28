@@ -98,6 +98,9 @@ class MainActivity : Activity() {
         engineSpinner = Spinner(this)
         val engineNames = engines.map { it.name }
         engineSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, engineNames)
+        if (engines.isNotEmpty()) {
+            engineSpinner.setSelection(prefs.getInt("engine_index", 0).coerceIn(0, engines.lastIndex))
+        }
         searchRow.addView(engineSpinner, LinearLayout.LayoutParams(112, 46))
 
         addressBar = EditText(this).apply {
@@ -117,17 +120,25 @@ class MainActivity : Activity() {
         searchRow.addView(go, LinearLayout.LayoutParams(48, 46))
         root.addView(searchRow)
 
-        val toolsRow = LinearLayout(this).apply {
+        val toolsRow1 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(4, 0, 4, 2)
+            setPadding(4, 2, 4, 1)
         }
-        toolsRow.addView(smallButton("Sites") { showSites() }, weightParams())
-        toolsRow.addView(smallButton("Favoris") { showFavorites() }, weightParams())
-        toolsRow.addView(smallButton("Ajouter favori") { saveFavorite() }, weightParams())
-        toolsRow.addView(smallButton("Nouvel onglet") { addTab("https://www.google.com") }, weightParams())
-        toolsRow.addView(smallButton("Recherche multi-sites") { showGlobalSearchDialog() }, weightParams())
-        root.addView(toolsRow)
+        toolsRow1.addView(toolButton("Sites") { showSites() }, weightParams())
+        toolsRow1.addView(toolButton("Favoris") { showFavorites() }, weightParams())
+        toolsRow1.addView(toolButton("Ajouter favori") { saveFavorite() }, weightParams())
+        root.addView(toolsRow1)
+
+        val toolsRow2 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(4, 1, 4, 3)
+        }
+        toolsRow2.addView(toolButton("Recherche multi-sites") { showGlobalSearchDialog() }, weightParams())
+        toolsRow2.addView(toolButton("Nouvel onglet") { addTab("https://www.google.com") }, weightParams())
+        toolsRow2.addView(toolButton("Paramètres") { showSettings() }, weightParams())
+        root.addView(toolsRow2)
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -160,15 +171,73 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun weightParams() = LinearLayout.LayoutParams(0, 44, 1f)
+    private fun weightParams() = LinearLayout.LayoutParams(0, 48, 1f)
+
+    private fun toolButton(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        textSize = 12f
+        isAllCaps = false
+        minHeight = 48
+        minimumHeight = 48
+        setPadding(4, 4, 4, 4)
+        setOnClickListener { action() }
+    }
 
     private fun smallButton(label: String, action: () -> Unit) = Button(this).apply {
         text = label
-        textSize = 10f
-        minHeight = 0
-        minimumHeight = 0
-        setPadding(1, 2, 1, 2)
+        textSize = 11f
+        isAllCaps = false
+        minHeight = 48
+        minimumHeight = 48
+        setPadding(2, 3, 2, 3)
         setOnClickListener { action() }
+    }
+
+    private fun showSettings() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 12, 24, 4)
+        }
+        content.addView(TextView(this).apply {
+            text = "Moteur de recherche par défaut"
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+        })
+        val selector = Spinner(this)
+        selector.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            engines.map { it.name }
+        )
+        selector.setSelection(engineSpinner.selectedItemPosition.coerceAtLeast(0))
+        content.addView(selector, LinearLayout.LayoutParams(-1, 52))
+        content.addView(TextView(this).apply {
+            text = "Protection actuelle : blocage de domaines publicitaires et refus des fenêtres pop-up. Certains bandeaux ou publicités intégrés aux sites peuvent encore apparaître."
+            textSize = 13f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, 12, 0, 12)
+        })
+        AlertDialog.Builder(this)
+            .setTitle("Paramètres de FARID BROWSER")
+            .setView(content)
+            .setPositiveButton("Enregistrer") { _, _ ->
+                engineSpinner.setSelection(selector.selectedItemPosition)
+                prefs.edit().putInt("engine_index", selector.selectedItemPosition).apply()
+                Toast.makeText(this, "Paramètres enregistrés", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("Effacer les favoris") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setTitle("Effacer tous les favoris ?")
+                    .setMessage("Cette action ne peut pas être annulée.")
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Effacer") { _, _ ->
+                        prefs.edit().remove("favorites").apply()
+                        Toast.makeText(this, "Favoris effacés", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
+            .setNegativeButton("Fermer", null)
+            .show()
     }
 
     private fun currentWeb(): WebView? = webViews.getOrNull(activeTab)
