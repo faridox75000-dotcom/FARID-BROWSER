@@ -16,10 +16,10 @@ Application Android native en Kotlin, basée sur Android WebView.
 
 ## Limites connues
 
-- Le blocage avancé des publicités n'est pas encore intégré.
-- La recherche simultanée dans tous les sites n'est pas encore intégrée.
+- La recherche multi-sites est proposée par groupes de domaines via l'opérateur `site:` du moteur choisi ; elle ne garantit que les pages indexées par ce moteur.
+- Le filtrage publicitaire reste fondé sur une liste locale de domaines et ne remplace pas un bloqueur de contenu complet.
 - Les flux vidéo HLS, les contenus protégés par DRM et certains sites qui bloquent WebView ne sont pas garantis.
-- Les raccourcis d'écran d'accueil ne sont pas encore intégrés.
+- Les raccourcis d'écran d'accueil ne sont pas prioritaires et ont été retirés de l'interface.
 - Le comportement doit encore être vérifié sur un appareil Android réel, notamment sur Honor.
 
 ## Compilation
@@ -31,11 +31,11 @@ Une compilation réussie confirme que le code compile ; elle ne remplace pas les
 
 ## Lightweight ad blocking
 
-The browser blocks requests to a small local list of known advertising hosts using WebView request interception. This is basic host-based filtering, not a full browser-grade content blocker; some ads, pop-ups, trackers, and site-specific scripts may remain, and occasional site resources may be affected.
+The browser blocks requests to a curated local list of advertising hosts and refuses WebView popup windows. This is basic host-based filtering, not a full browser-grade content blocker; first-party ads, redirects, trackers, and site-specific scripts may remain, and occasional site resources may be affected.
 
 
 ## Pinned home-screen shortcuts
 
 On Android 8.0 and later, the browser can request that the current HTTP(S) page be pinned to the launcher from the **Raccourci** button. The launcher must support pinned shortcuts and the user must approve the request. This does not guarantee support on every launcher. Older Android versions are not supported by this feature.
 
-Multi-site search across saved websites is not implemented. Each website has its own search behavior, so a reliable unified search needs site-specific integration rather than opening all sites at once.
+Multi-site search is available in groups of eight saved domains using the selected search engine's `site:` operator. This avoids an excessively long single query, but only returns pages indexed by that search engine; it does not query each site's internal search endpoint.
