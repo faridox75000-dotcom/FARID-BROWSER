@@ -19,6 +19,7 @@ import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ArrayAdapter
@@ -30,6 +31,7 @@ import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import java.io.ByteArrayInputStream
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -47,6 +49,7 @@ class MainActivity : Activity() {
     private var activeTab = 0
     private val engines = mutableListOf<Engine>()
     private val sites = mutableListOf<String>()
+    private val blockedHosts = mutableSetOf<String>()
     private val prefs by lazy { getSharedPreferences("farid_browser", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,6 +68,10 @@ class MainActivity : Activity() {
         }
         assets.open("sites.txt").bufferedReader().useLines { lines ->
             lines.map { it.trim() }.filter { it.isNotEmpty() }.forEach { sites.add(it) }
+        }
+        assets.open("ad_hosts.txt").bufferedReader().useLines { lines ->
+            lines.map { it.trim().lowercase() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+                .forEach { blockedHosts.add(it) }
         }
     }
 
@@ -178,6 +185,12 @@ class MainActivity : Activity() {
             safeBrowsingEnabled = true
         }
         web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val host = request.url.host?.lowercase() ?: return null
+                val blocked = blockedHosts.any { host == it || host.endsWith(".$it") }
+                return if (blocked) WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0))) else null
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = false
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 if (view === currentWeb()) {
