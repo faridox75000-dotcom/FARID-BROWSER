@@ -27,3 +27,8 @@ Application Android native en Kotlin, basée sur Android WebView.
 Le workflow GitHub Actions construit l'APK Debug à chaque push sur `main`. L'artefact est publié sous le nom `FARID-BROWSER-debug`.
 
 Une compilation réussie confirme que le code compile ; elle ne remplace pas les essais fonctionnels sur téléphone.
+
+
+## Lightweight ad blocking
+
+The browser blocks requests to a small local list of known advertising hosts using WebView request interception. This is basic host-based filtering, not a full browser-grade content blocker; some ads, pop-ups, trackers, and site-specific scripts may remain, and occasional site resources may be affected.
