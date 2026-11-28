@@ -10,11 +10,11 @@ android {
     defaultConfig {
         // Use a new application ID so this build installs alongside the
         // previously installed debug-signed app without requiring deletion.
-        applicationId = "com.farid.browser.v2"
+        applicationId = "com.farid.browser.v3"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.1"
     }
 
     compileOptions {
