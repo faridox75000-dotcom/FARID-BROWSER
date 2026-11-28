@@ -6,7 +6,6 @@ import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
-import android.graphics.drawable.Icon
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
