@@ -1,39 +1,70 @@
 package com.farid.browser
 
+import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.webkit.CookieManager
+import android.webkit.DownloadListener
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.Spinner
 import android.widget.TextView
-import android.graphics.Color
-import android.graphics.Typeface
-import android.view.inputmethod.InputMethodManager
-import android.content.Context
-import android.net.Uri
+import android.widget.Toast
+import java.net.URLDecoder
+import java.net.URLEncoder
 
 class MainActivity : Activity() {
-    private lateinit var webView: WebView
+    private data class Engine(val name: String, val template: String)
+    private data class Favorite(val title: String, val url: String)
+
     private lateinit var addressBar: EditText
+    private lateinit var engineSpinner: Spinner
     private lateinit var progress: ProgressBar
     private lateinit var pageTitle: TextView
+    private lateinit var webContainer: FrameLayout
+    private lateinit var tabsButton: Button
+    private val webViews = mutableListOf<WebView>()
+    private var activeTab = 0
+    private val engines = mutableListOf<Engine>()
+    private val sites = mutableListOf<String>()
+    private val prefs by lazy { getSharedPreferences("farid_browser", Context.MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        loadDataFiles()
         buildInterface()
-        configureWebView()
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState)
-        } else {
-            openHome()
+        addTab(if (savedInstanceState == null) "https://www.google.com" else null)
+    }
+
+    private fun loadDataFiles() {
+        assets.open("engines.tsv").bufferedReader().useLines { lines ->
+            lines.forEach { line ->
+                val parts = line.split("\t")
+                if (parts.size >= 2) engines.add(Engine(parts[0], parts[1]))
+            }
+        }
+        assets.open("sites.txt").bufferedReader().useLines { lines ->
+            lines.map { it.trim() }.filter { it.isNotEmpty() }.forEach { sites.add(it) }
         }
     }
 
@@ -42,93 +73,102 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.WHITE)
         }
-
-        val header = TextView(this).apply {
+        val heading = TextView(this).apply {
             text = "FARID BROWSER"
             textSize = 18f
-            setTypeface(null, Typeface.BOLD)
             setTextColor(Color.rgb(25, 45, 75))
+            setPadding(14, 8, 14, 4)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(16, 12, 16, 8)
         }
-        root.addView(header, LinearLayout.LayoutParams(-1, -2))
+        root.addView(heading)
 
-        val controls = LinearLayout(this).apply {
+        val searchRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 4, 8, 8)
+            setPadding(6, 3, 6, 3)
         }
+        engineSpinner = Spinner(this)
+        val engineNames = engines.map { it.name }
+        engineSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, engineNames)
+        searchRow.addView(engineSpinner, LinearLayout.LayoutParams(112, 46))
 
         addressBar = EditText(this).apply {
             hint = "Rechercher ou saisir une adresse"
             setSingleLine(true)
             textSize = 14f
             imeOptions = EditorInfo.IME_ACTION_GO
-            setPadding(12, 8, 12, 8)
-            setSelectAllOnFocus(false)
+            setPadding(8, 4, 8, 4)
             setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_GO ||
-                    actionId == EditorInfo.IME_ACTION_DONE) {
-                    navigate(addressBar.text.toString())
-                    true
+                if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+                    navigate(text.toString()); true
                 } else false
             }
         }
-        controls.addView(addressBar, LinearLayout.LayoutParams(0, 48, 1f))
+        searchRow.addView(addressBar, LinearLayout.LayoutParams(0, 46, 1f))
+        val go = smallButton("OK") { navigate(addressBar.text.toString()) }
+        searchRow.addView(go, LinearLayout.LayoutParams(48, 46))
+        root.addView(searchRow)
 
-        val go = Button(this).apply {
-            text = "OK"
-            setOnClickListener { navigate(addressBar.text.toString()) }
+        val toolsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(4, 0, 4, 2)
         }
-        controls.addView(go, LinearLayout.LayoutParams(-2, 48))
-        root.addView(controls)
+        toolsRow.addView(smallButton("Sites") { showSites() }, weightParams())
+        toolsRow.addView(smallButton("Favoris") { showFavorites() }, weightParams())
+        toolsRow.addView(smallButton("Ajouter favori") { saveFavorite() }, weightParams())
+        toolsRow.addView(smallButton("Nouvel onglet") { addTab("https://www.google.com") }, weightParams())
+        root.addView(toolsRow)
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             visibility = View.GONE
         }
         root.addView(progress, LinearLayout.LayoutParams(-1, 3))
-
         pageTitle = TextView(this).apply {
-            textSize = 12f
+            textSize = 11f
             setTextColor(Color.DKGRAY)
-            setPadding(12, 3, 12, 3)
+            setPadding(10, 2, 10, 2)
             maxLines = 1
         }
-        root.addView(pageTitle, LinearLayout.LayoutParams(-1, -2))
+        root.addView(pageTitle)
 
-        webView = WebView(this)
-        root.addView(webView, LinearLayout.LayoutParams(-1, 0, 1f))
+        webContainer = FrameLayout(this)
+        root.addView(webContainer, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val navigation = LinearLayout(this).apply {
+        val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(4, 4, 4, 4)
+            setPadding(3, 2, 3, 2)
         }
-        addNavButton(navigation, "Précédent") { if (webView.canGoBack()) webView.goBack() }
-        addNavButton(navigation, "Suivant") { if (webView.canGoForward()) webView.goForward() }
-        addNavButton(navigation, "Accueil") { openHome() }
-        addNavButton(navigation, "Actualiser") { webView.reload() }
-        root.addView(navigation, LinearLayout.LayoutParams(-1, -2))
-
+        nav.addView(smallButton("Retour") { currentWeb()?.let { if (it.canGoBack()) it.goBack() } }, weightParams())
+        nav.addView(smallButton("Suivant") { currentWeb()?.let { if (it.canGoForward()) it.goForward() } }, weightParams())
+        nav.addView(smallButton("Accueil") { navigate("https://www.google.com") }, weightParams())
+        nav.addView(smallButton("Actualiser") { currentWeb()?.reload() }, weightParams())
+        tabsButton = smallButton("Onglets 0") { showTabs() }
+        nav.addView(tabsButton, weightParams())
+        root.addView(nav)
         setContentView(root)
     }
 
-    private fun addNavButton(parent: LinearLayout, label: String, action: () -> Unit) {
-        val button = Button(this).apply {
-            text = label
-            textSize = 10f
-            setPadding(2, 4, 2, 4)
-            setOnClickListener { action() }
-        }
-        parent.addView(button, LinearLayout.LayoutParams(0, 48, 1f))
+    private fun weightParams() = LinearLayout.LayoutParams(0, 44, 1f)
+
+    private fun smallButton(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        textSize = 10f
+        minHeight = 0
+        minimumHeight = 0
+        setPadding(1, 2, 1, 2)
+        setOnClickListener { action() }
     }
 
-    private fun configureWebView() {
-        webView.settings.apply {
+    private fun currentWeb(): WebView? = webViews.getOrNull(activeTab)
+
+    private fun addTab(initialUrl: String?) {
+        val web = WebView(this)
+        web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            databaseEnabled = true
             loadsImagesAutomatically = true
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
@@ -137,61 +177,178 @@ class MainActivity : Activity() {
             mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             safeBrowsingEnabled = true
         }
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(
-                view: WebView,
-                request: WebResourceRequest
-            ): Boolean = false
-
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = false
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                addressBar.setText(url)
-                pageTitle.text = "Chargement…"
+                if (view === currentWeb()) {
+                    addressBar.setText(url)
+                    pageTitle.text = "Chargement…"
+                }
             }
-
             override fun onPageFinished(view: WebView, url: String) {
-                addressBar.setText(url)
-                pageTitle.text = view.title ?: url
+                if (view === currentWeb()) {
+                    addressBar.setText(url)
+                    pageTitle.text = view.title ?: url
+                    progress.visibility = View.GONE
+                }
             }
         }
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView, newProgress: Int) {
-                progress.progress = newProgress
-                progress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView, value: Int) {
+                if (view === currentWeb()) {
+                    progress.progress = value
+                    progress.visibility = if (value in 1..99) View.VISIBLE else View.GONE
+                }
             }
         }
+        web.setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            startDownload(url, userAgent, contentDisposition, mimeType)
+        })
+        webViews.add(web)
+        activeTab = webViews.lastIndex
+        webContainer.addView(web, FrameLayout.LayoutParams(-1, -1))
+        updateTabsLabel()
+        initialUrl?.let { web.loadUrl(it) }
     }
 
-    private fun openHome() {
-        addressBar.setText("")
-        webView.loadUrl("https://www.google.com/")
+    private fun switchTab(index: Int) {
+        if (index !in webViews.indices) return
+        activeTab = index
+        webContainer.removeAllViews()
+        webContainer.addView(webViews[index], FrameLayout.LayoutParams(-1, -1))
+        addressBar.setText(webViews[index].url ?: "")
+        pageTitle.text = webViews[index].title ?: ""
+        updateTabsLabel()
+    }
+
+    private fun showTabs() {
+        if (webViews.isEmpty()) return
+        val labels = webViews.mapIndexed { i, web -> "${i + 1}. ${web.title ?: web.url ?: "Nouvel onglet"}" }.toMutableList()
+        labels.add("＋ Nouvel onglet")
+        labels.add("Fermer l’onglet actuel")
+        AlertDialog.Builder(this).setTitle("Onglets ouverts")
+            .setItems(labels.toTypedArray()) { _, which ->
+                when (which) {
+                    webViews.size -> addTab("https://www.google.com")
+                    webViews.size + 1 -> closeCurrentTab()
+                    else -> switchTab(which)
+                }
+            }.show()
+    }
+
+    private fun closeCurrentTab() {
+        if (webViews.size <= 1) {
+            currentWeb()?.loadUrl("https://www.google.com")
+            return
+        }
+        val removed = webViews.removeAt(activeTab)
+        webContainer.removeView(removed)
+        removed.stopLoading()
+        removed.destroy()
+        activeTab = (activeTab - 1).coerceAtLeast(0)
+        switchTab(activeTab)
+    }
+
+    private fun updateTabsLabel() {
+        if (::tabsButton.isInitialized) tabsButton.text = "Onglets ${webViews.size}"
     }
 
     private fun navigate(input: String) {
         val value = input.trim()
         if (value.isEmpty()) return
-        val url = when {
+        val target = when {
             value.startsWith("https://", true) || value.startsWith("http://", true) -> value
-            value.contains(" ") || !value.contains(".") ->
-                "https://www.google.com/search?q=" + Uri.encode(value)
+            value.contains(" ") || !value.contains(".") -> {
+                val engine = engines.getOrNull(engineSpinner.selectedItemPosition) ?: engines.first()
+                engine.template.replace("{q}", URLEncoder.encode(value, "UTF-8"))
+            }
             else -> "https://$value"
         }
-        val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        keyboard.hideSoftInputFromWindow(addressBar.windowToken, 0)
-        webView.loadUrl(url)
+        hideKeyboard()
+        currentWeb()?.loadUrl(target)
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        webView.saveState(outState)
-        super.onSaveInstanceState(outState)
+    private fun hideKeyboard() {
+        val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        keyboard.hideSoftInputFromWindow(addressBar.windowToken, 0)
+    }
+
+    private fun showSites() {
+        val entries = sites.toMutableList()
+        entries.add("Shahed pro — lien non fourni")
+        entries.add("شاهد برو — lien non fourni")
+        AlertDialog.Builder(this).setTitle("Mes sites (${sites.size + 2})")
+            .setItems(entries.toTypedArray()) { _, which ->
+                if (which < sites.size) navigate(sites[which])
+                else Toast.makeText(this, "Aucune adresse enregistrée pour ce service", Toast.LENGTH_SHORT).show()
+            }.setNegativeButton("Fermer", null).show()
+    }
+
+    private fun readFavorites(): MutableList<Favorite> {
+        val raw = prefs.getStringSet("favorites", emptySet()) ?: emptySet()
+        return raw.mapNotNull {
+            val split = it.split("\t", limit = 2)
+            if (split.size == 2) Favorite(split[0], split[1]) else null
+        }.sortedBy { it.title.lowercase() }.toMutableList()
+    }
+
+    private fun saveFavorite() {
+        val url = currentWeb()?.url ?: return
+        val title = currentWeb()?.title?.takeIf { it.isNotBlank() } ?: url
+        val favorites = readFavorites()
+        if (favorites.any { it.url == url }) {
+            Toast.makeText(this, "Déjà dans les favoris", Toast.LENGTH_SHORT).show()
+            return
+        }
+        favorites.add(Favorite(title, url))
+        prefs.edit().putStringSet("favorites", favorites.map { it.title + "\t" + it.url }.toSet()).apply()
+        Toast.makeText(this, "Favori enregistré", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showFavorites() {
+        val favorites = readFavorites()
+        if (favorites.isEmpty()) {
+            Toast.makeText(this, "Aucun favori enregistré", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this).setTitle("Favoris")
+            .setItems(favorites.map { it.title }.toTypedArray()) { _, which -> navigate(favorites[which].url) }
+            .setNegativeButton("Fermer", null).show()
+    }
+
+    private fun startDownload(url: String, userAgent: String, disposition: String, mimeType: String?) {
+        try {
+            val request = DownloadManager.Request(Uri.parse(url))
+            request.setMimeType(mimeType)
+            request.addRequestHeader("User-Agent", userAgent)
+            CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
+            request.setTitle(URLDecoder.decode(Uri.parse(url).lastPathSegment ?: "Téléchargement", "UTF-8"))
+            request.setDescription("Téléchargement avec FARID BROWSER")
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, Uri.parse(url).lastPathSegment ?: "download")
+            } else if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, Uri.parse(url).lastPathSegment ?: "download")
+            } else {
+                requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 44)
+                Toast.makeText(this, "Autorisez le stockage puis relancez le téléchargement", Toast.LENGTH_LONG).show()
+                return
+            }
+            (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+            Toast.makeText(this, "Téléchargement démarré", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Téléchargement impossible pour ce lien", Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
-        else super.onBackPressed()
+        val web = currentWeb()
+        if (web?.canGoBack() == true) web.goBack() else super.onBackPressed()
     }
 
     override fun onDestroy() {
-        if (::webView.isInitialized) webView.destroy()
+        webViews.forEach { it.stopLoading(); it.destroy() }
+        webViews.clear()
         super.onDestroy()
     }
 }
