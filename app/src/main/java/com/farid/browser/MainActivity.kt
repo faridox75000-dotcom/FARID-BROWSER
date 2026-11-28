@@ -257,7 +257,7 @@ class MainActivity : Activity() {
         if (value.isEmpty()) return
         val target = when {
             value.startsWith("https://", true) || value.startsWith("http://", true) -> value
-            value.matches(Regex("^[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}(/.*)?$")) -> "https://$value"
+            value.matches(Regex("^[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(/.*)?$")) -> "https://$value"
             else -> {
                 val engine = engines.getOrNull(engineSpinner.selectedItemPosition) ?: engines.first()
                 engine.template.replace("{q}", URLEncoder.encode(value, "UTF-8"))
@@ -321,16 +321,11 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(22, 8, 22, 4)
         }
-        val nameInput = EditText(this).apply {
-            hint = "Nom du site (facultatif)"
-            setSingleLine(true)
-        }
         val urlInput = EditText(this).apply {
             hint = "Adresse du site (ex. https://example.com)"
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
-        content.addView(nameInput)
         content.addView(urlInput)
         AlertDialog.Builder(this).setTitle("Ajouter un site")
             .setView(content)
