@@ -406,7 +406,7 @@ class MainActivity : Activity() {
 
     private fun bottomButton(symbol: String, label: String, action: () -> Unit) =
         Button(this).apply {
-            text = "$symbol\\n$label"
+            text = "$symbol\n$label"
             textSize = 10f
             isAllCaps = false
             gravity = Gravity.CENTER
@@ -566,7 +566,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateTabsLabel() {
-        if (::tabsButton.isInitialized) tabsButton.text = "▢\\nOnglets ${webViews.size}"
+        if (::tabsButton.isInitialized) tabsButton.text = "▢\nOnglets ${webViews.size}"
     }
 
     private fun navigate(input: String) {
