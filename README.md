@@ -1,25 +1,29 @@
 # FARID BROWSER
 
-Première base native Android du navigateur personnel FARID BROWSER.
+Application Android native en Kotlin, basée sur Android WebView.
 
-## État actuel
+## Fonctions intégrées dans le code actuel
 
-Cette première version contient :
-- une application Android native écrite en Kotlin ;
-- un affichage web basé sur Android WebView ;
-- une barre pour saisir une adresse ou effectuer une recherche Google ;
-- les commandes Précédent, Suivant, Accueil et Actualiser ;
-- une configuration WebView avec navigation HTTPS privilégiée, accès aux fichiers locaux désactivé et protection Safe Browsing activée ;
-- une compilation APK Debug automatisée avec GitHub Actions.
+- Interface utilisateur en français.
+- Liste des 135 adresses de sites enregistrées, plus les deux entrées Shahed pro / شاهد برو signalées sans adresse connue.
+- Six moteurs de recherche : Google, Brave, Bing, DuckDuckGo, Yahoo et Qwant.
+- Sélection du moteur utilisé pour les recherches textuelles.
+- Plusieurs onglets WebView avec ajout, sélection et fermeture.
+- Favoris enregistrés localement sur l'appareil.
+- Téléchargements de liens pris en charge par Android DownloadManager, avec limites selon le type de contenu et les permissions de stockage.
+- Navigation précédente/suivante, accueil et actualisation.
+- Safe Browsing activé et accès aux fichiers locaux désactivé dans WebView.
+
+## Limites connues
+
+- Le blocage avancé des publicités n'est pas encore intégré.
+- La recherche simultanée dans tous les sites n'est pas encore intégrée.
+- Les flux vidéo HLS, les contenus protégés par DRM et certains sites qui bloquent WebView ne sont pas garantis.
+- Les raccourcis d'écran d'accueil ne sont pas encore intégrés.
+- Le comportement doit encore être vérifié sur un appareil Android réel, notamment sur Honor.
 
 ## Compilation
 
-Le workflow GitHub Actions se lance à chaque modification de la branche `main`, ou manuellement depuis l'onglet Actions.
+Le workflow GitHub Actions construit l'APK Debug à chaque push sur `main`. L'artefact est publié sous le nom `FARID-BROWSER-debug`.
 
-Le fichier APK Debug est publié comme artefact sous le nom `FARID-BROWSER-debug`.
-
-## À développer ensuite
-
-Les favoris persistants, les onglets multiples, les moteurs de recherche configurables, la liste des sites personnels, le blocage des publicités et la gestion des téléchargements ne sont pas encore implémentés.
-
-Cette version initiale est une fondation technique et non un navigateur complet.
+Une compilation réussie confirme que le code compile ; elle ne remplace pas les essais fonctionnels sur téléphone.
