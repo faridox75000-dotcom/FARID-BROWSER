@@ -320,15 +320,28 @@ class MainActivity : Activity() {
     private fun showGlobalSearchGroups(query: String) {
         // Les moteurs limitent la longueur et le nombre d'opérateurs d'une requête.
         // Des groupes réduits évitent une requête unique trop longue et peu fiable.
-        val groups = sites.chunked(8)
+        val queryWords = query.trim().split(Regex("\\s+")).size
+        val batchSize = ((31 - queryWords) / 2).coerceIn(1, 12)
+        val groups = sites.chunked(batchSize)
         val labels = groups.mapIndexed { index, group ->
-            "Groupe ${index + 1} — sites ${index * 8 + 1} à ${index * 8 + group.size}"
+            "Groupe ${index + 1} — sites ${index * batchSize + 1} à ${index * batchSize + group.size}"
         }
         AlertDialog.Builder(this)
             .setTitle("Recherche multi-sites — ${sites.size} sites")
             .setMessage("Choisissez un groupe. Les résultats dépendent des pages indexées par le moteur.")
             .setItems(labels.toTypedArray()) { _, which ->
                 searchSitesGroup(query, groups[which])
+            }
+            .setNeutralButton("Un seul site") { _, _ -> showSingleSiteSearch(query) }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun showSingleSiteSearch(query: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Choisir un site")
+            .setItems(sites.toTypedArray()) { _, which ->
+                searchSitesGroup(query, listOf(sites[which]))
             }
             .setNegativeButton("Annuler", null)
             .show()
