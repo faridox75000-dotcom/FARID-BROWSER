@@ -77,121 +77,195 @@ class MainActivity : Activity() {
     }
 
     private fun buildInterface() {
+        val navy = Color.rgb(22, 48, 82)
+        val blue = Color.rgb(35, 105, 190)
+        val pale = Color.rgb(240, 245, 251)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(pale)
         }
-        val heading = TextView(this).apply {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(navy)
+            setPadding(16, 12, 16, 14)
+        }
+        header.addView(TextView(this).apply {
             text = "FARID BROWSER"
-            textSize = 18f
-            setTextColor(Color.rgb(25, 45, 75))
-            setPadding(14, 8, 14, 4)
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        root.addView(heading)
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            letterSpacing = 0.06f
+        })
+        header.addView(TextView(this).apply {
+            text = "Navigation et recherche intelligente"
+            textSize = 12f
+            setTextColor(Color.rgb(205, 220, 240))
+        })
+        root.addView(header)
 
-        val searchRow = LinearLayout(this).apply {
+        val searchOuter = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(10, 8, 10, 8)
+            setBackgroundColor(pale)
+        }
+        val searchCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(6, 3, 6, 3)
+            setPadding(7, 5, 7, 5)
+            background = rounded(Color.WHITE, 15, Color.rgb(220, 228, 239))
         }
         engineSpinner = Spinner(this)
-        val engineNames = engines.map { it.name }
-        engineSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, engineNames)
-        if (engines.isNotEmpty()) {
-            engineSpinner.setSelection(prefs.getInt("engine_index", 0).coerceIn(0, engines.lastIndex))
-        }
-        searchRow.addView(engineSpinner, LinearLayout.LayoutParams(112, 46))
-
+        engineSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, engines.map { it.name })
+        if (engines.isNotEmpty()) engineSpinner.setSelection(prefs.getInt("engine_index", 0).coerceIn(0, engines.lastIndex))
+        searchCard.addView(engineSpinner, LinearLayout.LayoutParams(104, 48))
         addressBar = EditText(this).apply {
             hint = "Rechercher ou saisir une adresse"
             setSingleLine(true)
             textSize = 14f
+            setTextColor(Color.rgb(34, 48, 66))
             imeOptions = EditorInfo.IME_ACTION_GO
             setPadding(8, 4, 8, 4)
+            background = null
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
                     navigate(text.toString()); true
                 } else false
             }
         }
-        searchRow.addView(addressBar, LinearLayout.LayoutParams(0, 46, 1f))
-        val go = smallButton("OK") { navigate(addressBar.text.toString()) }
-        searchRow.addView(go, LinearLayout.LayoutParams(48, 46))
-        root.addView(searchRow)
+        searchCard.addView(addressBar, LinearLayout.LayoutParams(0, 48, 1f))
+        searchCard.addView(styledButton("Aller", blue, Color.WHITE) { navigate(addressBar.text.toString()) },
+            LinearLayout.LayoutParams(64, 44))
+        searchOuter.addView(searchCard)
+        root.addView(searchOuter)
 
-        val toolsRow1 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(4, 2, 4, 1)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(8, 5, 8, 7)
+            background = rounded(Color.WHITE, 16, Color.rgb(226, 233, 242))
         }
-        toolsRow1.addView(toolButton("Sites") { showSites() }, weightParams())
-        toolsRow1.addView(toolButton("Favoris") { showFavorites() }, weightParams())
-        toolsRow1.addView(toolButton("Ajouter favori") { saveFavorite() }, weightParams())
-        root.addView(toolsRow1)
-
-        val toolsRow2 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(4, 1, 4, 3)
-        }
-        toolsRow2.addView(toolButton("Recherche multi-sites") { showGlobalSearchDialog() }, weightParams())
-        toolsRow2.addView(toolButton("Nouvel onglet") { addTab("https://www.google.com") }, weightParams())
-        toolsRow2.addView(toolButton("Paramètres") { showSettings() }, weightParams())
-        root.addView(toolsRow2)
+        val first = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        first.addView(actionTile("Mes sites", "Sites enregistrés", Color.rgb(41, 112, 190)) { showSites() }, tileParams())
+        first.addView(actionTile("Favoris", "Pages sauvegardées", Color.rgb(18, 145, 120)) { showFavorites() }, tileParams())
+        first.addView(actionTile("Ajouter", "Sauvegarder la page", Color.rgb(126, 88, 180)) { saveFavorite() }, tileParams())
+        panel.addView(first)
+        val second = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        second.addView(actionTile("Recherche globale", "Chercher dans vos sites", Color.rgb(218, 126, 38)) { showGlobalSearchDialog() }, tileParams())
+        second.addView(actionTile("Nouvel onglet", "Ouvrir une page", Color.rgb(48, 132, 160)) { addTab("https://www.google.com") }, tileParams())
+        second.addView(actionTile("Paramètres", "Réglages du navigateur", Color.rgb(83, 99, 120)) { showSettings() }, tileParams())
+        panel.addView(second)
+        root.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { setMargins(10, 0, 10, 8) })
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
+            progressTintList = android.content.res.ColorStateList.valueOf(blue)
             visibility = View.GONE
         }
         root.addView(progress, LinearLayout.LayoutParams(-1, 3))
         pageTitle = TextView(this).apply {
+            text = "Prêt"
             textSize = 11f
-            setTextColor(Color.DKGRAY)
-            setPadding(10, 2, 10, 2)
+            setTextColor(Color.rgb(90, 105, 125))
+            setPadding(12, 5, 12, 5)
             maxLines = 1
+            setBackgroundColor(pale)
         }
         root.addView(pageTitle)
-
-        webContainer = FrameLayout(this)
+        webContainer = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         root.addView(webContainer, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(3, 2, 3, 2)
+            setPadding(5, 6, 5, 6)
+            setBackgroundColor(navy)
         }
-        nav.addView(smallButton("Retour") { currentWeb()?.let { if (it.canGoBack()) it.goBack() } }, weightParams())
-        nav.addView(smallButton("Suivant") { currentWeb()?.let { if (it.canGoForward()) it.goForward() } }, weightParams())
-        nav.addView(smallButton("Accueil") { navigate("https://www.google.com") }, weightParams())
-        nav.addView(smallButton("Actualiser") { currentWeb()?.reload() }, weightParams())
-        tabsButton = smallButton("Onglets 0") { showTabs() }
+        nav.addView(bottomButton("‹", "Retour") { currentWeb()?.let { if (it.canGoBack()) it.goBack() } }, weightParams())
+        nav.addView(bottomButton("›", "Suivant") { currentWeb()?.let { if (it.canGoForward()) it.goForward() } }, weightParams())
+        nav.addView(bottomButton("⌂", "Accueil") { navigate("https://www.google.com") }, weightParams())
+        nav.addView(bottomButton("↻", "Actualiser") { currentWeb()?.reload() }, weightParams())
+        tabsButton = bottomButton("▢", "Onglets 0") { showTabs() }
         nav.addView(tabsButton, weightParams())
         root.addView(nav)
         setContentView(root)
     }
 
-    private fun weightParams() = LinearLayout.LayoutParams(0, 48, 1f)
+    private fun rounded(fill: Int, radiusDp: Int, stroke: Int = fill) =
+        android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            setColor(fill)
+            cornerRadius = radiusDp * resources.displayMetrics.density
+            setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), stroke)
+        }
 
-    private fun toolButton(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
-        textSize = 12f
-        isAllCaps = false
-        minHeight = 48
-        minimumHeight = 48
-        setPadding(4, 4, 4, 4)
-        setOnClickListener { action() }
-    }
+    private fun tileParams() = LinearLayout.LayoutParams(0, 64, 1f).apply { setMargins(3, 4, 3, 4) }
 
-    private fun smallButton(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
-        textSize = 11f
-        isAllCaps = false
-        minHeight = 48
-        minimumHeight = 48
-        setPadding(2, 3, 2, 3)
-        setOnClickListener { action() }
-    }
+    private fun actionTile(label: String, subtitle: String, color: Int, action: () -> Unit) =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(2, 4, 2, 4)
+            background = rounded(Color.WHITE, 12, Color.rgb(233, 238, 245))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+            addView(TextView(this@MainActivity).apply {
+                text = label
+                textSize = 12f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(color)
+                maxLines = 1
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = subtitle
+                textSize = 8f
+                gravity = Gravity.CENTER
+                setTextColor(Color.DKGRAY)
+                maxLines = 1
+            })
+        }
+
+    private fun styledButton(label: String, color: Int, textColor: Int, action: () -> Unit) =
+        Button(this).apply {
+            text = label
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(textColor)
+            background = rounded(color, 12)
+            minHeight = 44
+            minimumHeight = 44
+            setPadding(4, 2, 4, 2)
+            setOnClickListener { action() }
+        }
+
+    private fun bottomButton(symbol: String, label: String, action: () -> Unit) =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(1, 2, 1, 2)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+            addView(TextView(this@MainActivity).apply {
+                text = symbol
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = label
+                textSize = 9f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(220, 231, 245))
+                maxLines = 1
+            })
+        }
+
+    private fun weightParams() = LinearLayout.LayoutParams(0, 52, 1f)
+    private fun smallButton(label: String, action: () -> Unit) =
+        styledButton(label, Color.rgb(35, 105, 190), Color.WHITE, action)
+    private fun toolButton(label: String, action: () -> Unit) =
+        styledButton(label, Color.rgb(35, 105, 190), Color.WHITE, action)
 
     private fun showSettings() {
         val content = LinearLayout(this).apply {
