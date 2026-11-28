@@ -239,26 +239,17 @@ class MainActivity : Activity() {
         }
 
     private fun bottomButton(symbol: String, label: String, action: () -> Unit) =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        Button(this).apply {
+            text = "$symbol\\n$label"
+            textSize = 10f
+            isAllCaps = false
             gravity = Gravity.CENTER
-            setPadding(1, 2, 1, 2)
-            isClickable = true
-            isFocusable = true
+            setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(30, 62, 99), 10)
+            minHeight = 52
+            minimumHeight = 52
+            setPadding(0, 0, 0, 0)
             setOnClickListener { action() }
-            addView(TextView(this@MainActivity).apply {
-                text = symbol
-                textSize = 22f
-                gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
-            })
-            addView(TextView(this@MainActivity).apply {
-                text = label
-                textSize = 9f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(220, 231, 245))
-                maxLines = 1
-            })
         }
 
     private fun weightParams() = LinearLayout.LayoutParams(0, 52, 1f)
@@ -419,7 +410,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateTabsLabel() {
-        if (::tabsButton.isInitialized) tabsButton.text = "Onglets ${webViews.size}"
+        if (::tabsButton.isInitialized) tabsButton.text = "▢\\nOnglets ${webViews.size}"
     }
 
     private fun navigate(input: String) {
