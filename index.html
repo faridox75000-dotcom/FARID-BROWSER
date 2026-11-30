@@ -1,12 +1,68 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FARID BROWSER</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="FARID BROWSER — votre espace web personnel.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>FARID BROWSER</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--line:#26364c;--text:#edf3fb;--muted:#91a2b8;--accent:#5bc0a5;--accent2:#8ad8c3;--danger:#ff8d8d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#203650 0,#0b1220 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer;color:inherit}.wrap{width:min(980px,100%);margin:auto;padding:24px 18px 52px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:12px}.logo{width:45px;height:45px;border-radius:14px;background:linear-gradient(145deg,#6bd0b1,#247b78);display:grid;place-items:center;color:#08221e;font-weight:900;font-size:21px;box-shadow:0 8px 26px #2c9c8240}.brand h1{font-size:19px;letter-spacing:.12em;margin:0}.brand p{color:var(--muted);font-size:12px;margin:1px 0 0}.top-actions{display:flex;gap:8px}.small-btn,.tab,.action{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:9px 12px;color:var(--muted)}.small-btn:hover,.tab:hover,.action:hover{border-color:var(--accent);color:var(--text)}
+.hero{text-align:center;padding:34px 0 25px}.hero h2{font-size:clamp(26px,6vw,42px);line-height:1.15;margin:0 0 8px;letter-spacing:-.04em}.hero p{margin:0;color:var(--muted)}
+.searchbox{background:#f5f8fb;border-radius:17px;padding:7px;display:flex;gap:7px;box-shadow:0 15px 40px #0005}.searchbox input{border:0;outline:0;min-width:0;flex:1;background:transparent;color:#172235;padding:11px 12px;font-size:16px}.searchbox button{border:0;border-radius:12px;background:#177e70;color:white;padding:0 19px;font-weight:700}.searchbox button:hover{background:#11685e}
+.engine-row{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:13px;color:var(--muted);font-size:13px}.engine-row select{background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:7px 30px 7px 10px}
+.quick{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}.quick button{border:1px solid var(--line);background:#121d2eaa;border-radius:999px;padding:7px 12px;color:#c6d4e4;font-size:12px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:33px 0 13px}.section-head h3{font-size:16px;margin:0}.count{color:var(--muted);font-size:12px}.tabs{display:flex;gap:7px;overflow:auto;padding-bottom:3px}.tab{white-space:nowrap;padding:8px 13px}.tab.active{background:#1b3c42;border-color:#327e72;color:#b8f0df}
+.tools{display:flex;gap:8px;margin:13px 0 15px}.tools input{min-width:0;flex:1;background:var(--panel);border:1px solid var(--line);border-radius:11px;color:var(--text);padding:10px 12px;outline:none}.tools input:focus{border-color:var(--accent)}.add-btn{background:#1b655d;border:0;border-radius:11px;padding:0 15px;font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.site{position:relative;display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:var(--text);background:linear-gradient(145deg,#172438,#111b2a);border:1px solid var(--line);border-radius:14px;padding:12px 10px;min-height:68px;transition:.15s}.site:hover{border-color:#4a9f8c;transform:translateY(-1px)}.site img{width:29px;height:29px;border-radius:8px;background:#24354a;object-fit:contain;flex:none}.site .site-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.site small{font-size:10px;color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.star{position:absolute;right:7px;top:5px;border:0;background:transparent;color:#6e8097;font-size:16px;padding:0 2px}.star.on{color:#f6c969}.empty{color:var(--muted);padding:28px 10px;text-align:center;border:1px dashed var(--line);border-radius:14px;grid-column:1/-1}
+footer{text-align:center;color:#71839a;font-size:11px;margin-top:40px}
+.modal{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:18px;z-index:5}.modal.show{display:grid}.dialog{width:min(430px,100%);background:#142135;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 20px 70px #0008}.dialog h3{margin:0 0 14px}.dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}.dialog input{width:100%;background:#0d1726;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}.primary{background:#1b806f;border:0;border-radius:10px;padding:9px 15px}.notice{color:var(--muted);font-size:12px;margin:13px 2px 0}
+@media(max-width:520px){.wrap{padding:17px 13px 35px}header{margin-bottom:13px}.hero{padding:30px 0 20px}.brand h1{font-size:16px}.small-btn{padding:8px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.searchbox button{padding:0 14px}}
+</style>
 </head>
 <body>
-  <h1>FARID BROWSER</h1>
-  <p>Mon navigateur personnel</p>
-</body>
-</html>
+<div class="wrap">
+<header>
+ <div class="brand"><div class="logo">F</div><div><h1>FARID BROWSER</h1><p>Votre espace web personnel</p></div></div>
+ <div class="top-actions"><button class="small-btn" id="installBtn" hidden>Installer</button><button class="small-btn" id="resetBtn" title="Réinitialiser les favoris">Réinitialiser</button></div>
+</header>
+<section class="hero">
+ <h2>Le web, à votre façon.</h2><p>Recherchez, retrouvez et ouvrez vos sites favoris.</p>
+ <form class="searchbox" id="searchForm"><input id="query" type="search" placeholder="Rechercher sur Internet ou saisir une adresse…" autocomplete="off" aria-label="Recherche"><button type="submit">Rechercher</button></form>
+ <div class="engine-row"><span>Moteur de recherche</span><select id="engine" aria-label="Moteur de recherche"><option value="google">Google</option><option value="brave">Brave</option><option value="bing">Bing</option><option value="duck">DuckDuckGo</option><option value="yahoo">Yahoo</option><option value="qwant">Qwant</option></select></div>
+ <div class="quick"><button data-url="https://www.google.com">Google</button><button data-url="https://search.brave.com">Brave Search</button><button data-url="https://duckduckgo.com">DuckDuckGo</button><button data-url="https://www.perplexity.ai">Perplexity</button></div>
+</section>
+<div class="section-head"><h3>Mes sites</h3><span class="count" id="count">Chargement…</span></div>
+<nav class="tabs" aria-label="Filtres"><button class="tab active" data-filter="all">Tous les sites</button><button class="tab" data-filter="favorites">Favoris ★</button><button class="tab" data-filter="custom">Mes ajouts</button></nav>
+<div class="tools"><input id="filter" type="search" placeholder="Filtrer mes sites…"><button class="add-btn" id="addBtn">＋ Ajouter</button></div>
+<div class="grid" id="sitesGrid"><div class="empty">Chargement de votre liste de sites…</div></div>
+<p class="notice">Les favoris et les sites ajoutés sont enregistrés sur cet appareil. Pour ouvrir un site, touchez sa carte.</p>
+<footer>FARID BROWSER · Projet personnel · Interface en français</footer>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="dialog"><h3 id="modalTitle">Ajouter un site</h3><label for="siteName">Nom du site</label><input id="siteName" placeholder="Ex. Mon site"><label for="siteUrl">Adresse du site</label><input id="siteUrl" placeholder="https://exemple.com" inputmode="url"><div class="dialog-actions"><button class="small-btn" id="cancelAdd">Annuler</button><button class="primary" id="saveAdd">Enregistrer</button></div></div></div>
+<script>
+const engines={google:q=>'https://www.google.com/search?q='+encodeURIComponent(q),brave:q=>'https://search.brave.com/search?q='+encodeURIComponent(q),bing:q=>'https://www.bing.com/search?q='+encodeURIComponent(q),duck:q=>'https://duckduckgo.com/?q='+encodeURIComponent(q),yahoo:q=>'https://search.yahoo.com/search?p='+encodeURIComponent(q),qwant:q=>'https://www.qwant.com/?q='+encodeURIComponent(q)};
+const $=s=>document.querySelector(s);let baseSites=[],customSites=JSON.parse(localStorage.getItem('farid-custom-sites')||'[]'),favorites=new Set(JSON.parse(localStorage.getItem('farid-favorites')||'[]')),filterMode='all';
+const normalizeUrl=v=>{let s=v.trim();if(!/^https?:\/\//i.test(s))s='https://'+s;return s};
+function safeUrl(v){try{const u=new URL(normalizeUrl(v));return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
+function save(){localStorage.setItem('farid-custom-sites',JSON.stringify(customSites));localStorage.setItem('farid-favorites',JSON.stringify([...favorites]))}
+function hostName(url){try{return new URL(url).hostname.replace(/^www\./,'')}catch{return url}}
+function render(){const q=$('#filter').value.trim().toLowerCase();let list=[...baseSites,...customSites];if(filterMode==='favorites')list=list.filter(s=>favorites.has(s.url));if(filterMode==='custom')list=list.filter(s=>s.custom);if(q)list=list.filter(s=>(s.name+' '+s.url).toLowerCase().includes(q));$('#count').textContent=list.length+' site(s)';const grid=$('#sitesGrid');grid.innerHTML='';if(!list.length){grid.innerHTML='<div class="empty">Aucun site ne correspond à votre recherche.</div>';return}for(const s of list){const a=document.createElement('a');a.className='site';a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';const img=document.createElement('img');img.loading='lazy';img.alt='';img.src='https://www.google.com/s2/favicons?domain='+encodeURIComponent(hostName(s.url))+'&sz=64';img.onerror=()=>{img.style.visibility='hidden'};const box=document.createElement('span');box.style.minWidth='0';const name=document.createElement('span');name.className='site-name';name.textContent=s.name;const host=document.createElement('small');host.textContent=hostName(s.url);box.append(name,host);const star=document.createElement('button');star.className='star'+(favorites.has(s.url)?' on':'');star.type='button';star.textContent=favorites.has(s.url)?'★':'☆';star.title='Ajouter ou retirer des favoris';star.setAttribute('aria-label',star.title);star.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();favorites.has(s.url)?favorites.delete(s.url):favorites.add(s.url);save();render()});a.append(img,box,star);grid.append(a)}}
+$('#searchForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#query').value.trim();if(!q)return;const direct=safeUrl(q);const looksLikeUrl=/^(https?:\/\/|www\.)/i.test(q)||/^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(q);window.open(looksLikeUrl&&direct?direct:engines[$('#engine').value](q),'_blank','noopener')});
+document.querySelectorAll('[data-url]').forEach(b=>b.addEventListener('click',()=>window.open(b.dataset.url,'_blank','noopener')));
+document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filterMode=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render()}));
+$('#filter').addEventListener('input',render);
+$('#addBtn').addEventListener('click',()=>{$('#modal').classList.add('show');$('#siteName').focus()});
+$('#cancelAdd').addEventListener('click',()=>$('#modal').classList.remove('show'));
+$('#saveAdd').addEventListener('click',()=>{const name=$('#siteName').value.trim(),url=safeUrl($('#siteUrl').value);if(!name||!url){alert('Veuillez saisir un nom et une adresse valide.');return}if([...baseSites,...customSites].some(s=>s.url===url)){alert('Ce site existe déjà dans la liste.');return}customSites.push({name,url,custom:true});save();$('#siteName').value='';$('#siteUrl').value='';$('#modal').classList.remove('show');filterMode='custom';document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x.dataset.filter==='custom'));render()});
+$('#resetBtn').addEventListener('click',()=>{if(confirm('Effacer uniquement les favoris et les sites ajoutés sur cet appareil ?')){favorites.clear();customSites=[];save();filterMode='all';document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x.dataset.filter==='all'));render()}});
+fetch('./app/src/main/assets/sites.txt').then(r=>{if(!r.ok)throw Error('Liste indisponible');return r.text()}).then(t=>{baseSites=t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:hostName(url),url:'https://'+url}));baseSites.push({name:'Shahed pro',url:'https://www.google.com/search?q='+encodeURIComponent('Shahed pro')},{name:'شاهد برو',url:'https://www.google.com/search?q='+encodeURIComponent('شاهد برو')});render()}).catch(()=>{$('#sitesGrid').innerHTML='<div class="empty">Impossible de charger la liste des sites. Vérifiez votre connexion.</div>';$('#count').textContent='Liste indisponible'});
+let installPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('#installBtn').hidden=false});$('#installBtn').addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('#installBtn').hidden=true}else alert('Ouvrez le menu de votre navigateur puis choisissez « Ajouter à l’écran d’accueil ».')});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
