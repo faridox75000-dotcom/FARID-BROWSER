@@ -39,7 +39,7 @@ footer{text-align:center;color:#71839a;font-size:11px;margin-top:40px}
 </section>
 <div class="section-head"><h3>Mes sites</h3><span class="count" id="count">Chargement…</span></div>
 <nav class="tabs" aria-label="Filtres"><button class="tab active" data-filter="all">Tous les sites</button><button class="tab" data-filter="favorites">Favoris ★</button><button class="tab" data-filter="custom">Mes ajouts</button></nav>
-<div class="tools"><input id="filter" type="search" placeholder="Filtrer mes sites…"><button class="add-btn" id="addBtn">＋ Ajouter</button></div>
+<div class="tools"><input id="filter" type="search" placeholder="Filtrer mes sites…"><button class="small-btn" id="clearFilterBtn" type="button">Tout afficher</button><button class="add-btn" id="addBtn">＋ Ajouter</button></div>
 <div class="grid" id="sitesGrid"><div class="empty">Chargement de votre liste de sites…</div></div>
 <p class="notice">Les favoris et les sites ajoutés sont enregistrés sur cet appareil. Pour ouvrir un site, touchez sa carte.</p>
 <footer>FARID BROWSER · Projet personnel · Interface en français</footer>
@@ -56,7 +56,7 @@ function render(){const q=$('#filter').value.trim().toLowerCase();let list=[...b
 $('#searchForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#query').value.trim();if(!q)return;const direct=safeUrl(q);const looksLikeUrl=/^(https?:\/\/|www\.)/i.test(q)||/^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(q);window.open(looksLikeUrl&&direct?direct:engines[$('#engine').value](q),'_blank','noopener')});
 document.querySelectorAll('[data-url]').forEach(b=>b.addEventListener('click',()=>window.open(b.dataset.url,'_blank','noopener')));
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filterMode=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render()}));
-$('#filter').addEventListener('input',render);
+$('#filter').addEventListener('input',render);$('#clearFilterBtn').addEventListener('click',()=>{$('#filter').value='';filterMode='all';document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x.dataset.filter==='all'));render()});
 $('#addBtn').addEventListener('click',()=>{$('#modal').classList.add('show');$('#siteName').focus()});
 $('#cancelAdd').addEventListener('click',()=>$('#modal').classList.remove('show'));
 $('#saveAdd').addEventListener('click',()=>{const name=$('#siteName').value.trim(),url=safeUrl($('#siteUrl').value);if(!name||!url){alert('Veuillez saisir un nom et une adresse valide.');return}if([...baseSites,...customSites].some(s=>s.url===url)){alert('Ce site existe déjà dans la liste.');return}customSites.push({name,url,custom:true});save();$('#siteName').value='';$('#siteUrl').value='';$('#modal').classList.remove('show');filterMode='custom';document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x.dataset.filter==='custom'));render()});
