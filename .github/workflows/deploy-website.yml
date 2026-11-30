@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'sites.txt'
       - 'manifest.webmanifest'
       - 'sw.js'
       - 'icon.svg'
